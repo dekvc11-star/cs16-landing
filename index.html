@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="CS 1.6 Public | Classic — классический паблик сервер. Играй бесплатно, без читов и лагов.">
+    <meta name="theme-color" content="#1a1a2e">
+    <title>CS 1.6 Public | Classic</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="bg-glow"></div>
+    <div class="bg-grid"></div>
+
+    <header class="hero">
+        <div class="container">
+            <div class="hero-content">
+                <div class="logo">
+                    <svg class="logo-icon" viewBox="0 0 64 64" fill="none">
+                        <rect x="2" y="2" width="60" height="60" rx="8" stroke="#00d4ff" stroke-width="2"/>
+                        <path d="M16 20h32M16 32h24M16 44h16" stroke="#00d4ff" stroke-width="3" stroke-linecap="round"/>
+                        <circle cx="48" cy="48" r="8" fill="#ff3366"/>
+                    </svg>
+                    <span class="logo-text">CS 1.6 Public</span>
+                </div>
+                <h1 class="server-name">Classic Server</h1>
+                <p class="server-tagline">Чистый классик. Без лишнего. Только игра.</p>
+
+                <div class="status-card" id="statusCard">
+                    <div class="status-indicator">
+                        <span class="pulse-dot" id="pulseDot"></span>
+                        <span class="status-text" id="statusText">Проверка...</span>
+                    </div>
+                    <div class="status-details">
+                        <div class="detail">
+                            <span class="detail-label">Карта</span>
+                            <span class="detail-value" id="mapName">—</span>
+                        </div>
+                        <div class="detail">
+                            <span class="detail-label">Игроки</span>
+                            <span class="detail-value" id="playersOnline">— / —</span>
+                        </div>
+                        <div class="detail">
+                            <span class="detail-label">Пинг</span>
+                            <span class="detail-value" id="serverPing">— ms</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="connect-buttons">
+                    <a href="steam://connect/5.230.179.242:27015" class="btn btn-primary" id="connectBtn">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                        </svg>
+                        <span>Подключиться</span>
+                    </a>
+                    <a href="https://t.me/+QhaaDuTlQw8xNzRi" class="btn btn-secondary" target="_blank" rel="noopener">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"></path>
+                        </svg>
+                        <span>Telegram чат</span>
+                    </a>
+                    <button class="btn btn-tertiary" onclick="copyIP()">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                            <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path>
+                        </svg>
+                        <span>Копировать IP</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <section class="features">
+            <div class="container">
+                <h2 class="section-title">Почему стоит играть у нас</h2>
+                <div class="features-grid">
+                    <div class="feature-card">
+                        <div class="feature-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <path d="M12 6v6l4 2"></path>
+                            </svg>
+                        </div>
+                        <h3>Стабильный FPS</h3>
+                        <p>Оптимизированный сервер на ReHLDS + ReGameDLL. Никаких лагов и фризов.</p>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                            </svg>
+                        </div>
+                        <h3>Античит</h3>
+                        <p>Rechecker + Reunion. Читеров банит автоматически. Играй спокойно.</p>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polyline points="23 4 23 10 17 10"></polyline>
+                                <path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"></path>
+                            </svg>
+                        </div>
+                        <h3>Ночной режим</h3>
+                        <p>00:00–10:00 MSK — только de_dust2_2x2. RTV и голосования отключены.</p>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"></path>
+                                <circle cx="9" cy="7" r="4"></circle>
+                                <path d="M23 21v-2a4 4 0 00-3-3.87"></path>
+                                <path d="M16 3.13a4 4 0 010 7.75"></path>
+                            </svg>
+                        </div>
+                        <h3>Ранги и статистика</h3>
+                        <p>AES + CSStatsX SQL. Звания, ELO, топ-15, /rank, /top15, /rs.</p>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path>
+                            </svg>
+                        </div>
+                        <h3>Голосование за карты</h3>
+                        <p>Galileo RTV + номинации. /rtv, /nommenu, /nominate — решайте сами.</p>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="12" r="3"></circle>
+                                <path d="M12 1v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72l1.42 1.42M1 12h2m18 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"></path>
+                            </svg>
+                        </div>
+                        <h3>24/7 аптайм</h3>
+                        <p>Сервер работает круглосуточно. Перезагрузки только для обновлений.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="info-section">
+            <div class="container">
+                <div class="info-grid">
+                    <div class="info-card">
+                        <h3>Полезные команды</h3>
+                        <ul class="cmd-list">
+                            <li><kbd>/rank</kbd> <span>— твой ранг и скилл</span></li>
+                            <li><kbd>/top15</kbd> <span>— лучшие игроки</span></li>
+                            <li><kbd>/rs</kbd> <span>— сбросить счёт</span></li>
+                            <li><kbd>/rtv</kbd> <span>— досрочное голосование</span></li>
+                            <li><kbd>/nommenu</kbd> <span>— меню номинаций</span></li>
+                            <li><kbd>/hp</kbd> <span>— кто убил</span></li>
+                            <li><kbd>/report</kbd> <span>— урон по оружию</span></li>
+                            <li><kbd>/voteban</kbd> <span>— голосование за бан</span></li>
+                            <li><kbd>/admins</kbd> <span>— админы онлайн</span></li>
+                        </ul>
+                    </div>
+                    <div class="info-card">
+                        <h3>Информация</h3>
+                        <ul class="info-list">
+                            <li><strong>IP:</strong> <code>5.230.179.242:27015</code></li>
+                            <li><strong>Режим:</strong> Classic / Public</li>
+                            <li><strong>Слоты:</strong> 20</li>
+                            <li><strong>Тикрейт:</strong> 66/100</li>
+                            <li><strong>Ночной режим:</strong> 00:00–10:00 MSK</li>
+                            <li><strong>Ночная карта:</strong> de_dust2_2x2</li>
+                            <li><strong>Античит:</strong> Rechecker + Reunion</li>
+                            <li><strong>Баны:</strong> LiteBans / VoteBan</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="map-cycle">
+            <div class="container">
+                <h2 class="section-title">Карты в цикле</h2>
+                <div class="map-list" id="mapList">
+                    <!-- Заполнится через JS из mapcycle.txt если нужно -->
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-brand">
+                    <span class="logo-text">CS 1.6 Public</span>
+                    <p>Classic Server · Since 2026</p>
+                </div>
+                <div class="footer-links">
+                    <a href="steam://connect/5.230.179.242:27015">Подключиться</a>
+                    <a href="https://t.me/+QhaaDuTlQw8xNzRi" target="_blank" rel="noopener">Telegram</a>
+                    <a href="#rules">Правила</a>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>Сделано для игроков. Без рекламы, без доната за админку.</p>
+            </div>
+        </div>
+    </footer>
+
+    <div class="toast" id="toast">IP скопирован!</div>
+
+    <script src="script.js"></script>
+</body>
+</html>

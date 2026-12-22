@@ -1,0 +1,16 @@
+{
+    "name": "cs16-landing-api",
+    "version": "1.0.0",
+    "description": "A2S query serverless function for CS 1.6 server status",
+    "type": "module",
+    "main": "a2s.js",
+    "scripts": {
+        "test": "node a2s.js"
+    },
+    "dependencies": {
+        "a2s-query": "^1.3.0"
+    },
+    "engines": {
+        "node": ">=18.0.0"
+    }
+}
