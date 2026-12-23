@@ -22,64 +22,42 @@ jobs:
           printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/known_hosts
 
-      - name: Fix help_motd dictionary registration
+      - name: Inspect AES rank databases
         run: |
           ssh -i ~/.ssh/id_ed25519 -o BatchMode=yes -o ConnectTimeout=15 root@5.230.179.242 'bash -s' <<'REMOTE_EOF'
-          echo "=== HELP FIX $(date -u) ==="
+          echo "=== RANKS INSPECT $(date -u) ==="
           AMXX=/home/cs16/server/cstrike/addons/amxmodx
-          SRC=$AMXX/scripting/help_motd.sma
-          PLUG=$AMXX/plugins/help_motd.amxx
-          LANG=$AMXX/data/lang/help_motd.txt
-          echo "--- before ---"
-          ls -la "$SRC" "$PLUG" "$LANG" 2>&1 || true
-          md5sum "$SRC" "$LANG" "$PLUG" 2>&1 || true
-          grep -n "register_dictionary\|register_plugin" "$SRC" | head -5
-          if [ -f "$LANG" ]; then echo "lang_help_keys=$(grep -c '^HELP_' "$LANG" || true)"; else echo "LANG_MISSING"; fi
-          mkdir -p "$(dirname "$LANG")"
-          LANG_B64='W2VuXQpIRUxQX1dFTENPTUUgPSBXZWxjb21lISBUeXBlIC9oZWxwIGZvciBjb21tYW5kcy4KSEVMUF9GSVJTVF9LSUxMID0gVGlwOiAvcmFuayDigJQgeW91ciByYW5rIGFuZCBza2lsbC4KSEVMUF9GSVJTVF9ERUFUSCA9IFRpcDogL2hwIOKAlCB3aG8ga2lsbGVkIHlvdSwgL3JlcG9ydCDigJQgd2VhcG9uIGRhbWFnZS4KSEVMUF9USVRMRSA9IFtTZXJ2ZXJdIENvbW1hbmRzICh0eXBlIGluIGNoYXQsIGtleSBZKToKSEVMUF9aVkFOSUUgPSBbUmFua3NdIC9yYW5rIC9zdGF0c21lIC9zdGF0cyAvdG9wMTUgL2hvdCAvaGlzdG9yeSAvcnMKSEVMUF9LQVJUWSA9IFtNYXBzXSAvcnR2IC9ub20gPG1hcD4gL25vbXMgL2NhbmNlbCAvbmV4dG1hcCAvdGltZWxlZnQKSEVMUF9JR1JBID0gW0dhbWVdIC9ocCAvbWUgL3JlcG9ydCAvYWVuYWJsZSAvbXNvdW5kcyAvK1VTRSBwYXJhY2h1dGUKSEVMUF9FU0NIRSA9IFtNb3JlXSAvYWRtaW5zIC9tb3RkIC9ydXMgL2VuZyAvYW14X2hlbHAgKGNvbnNvbGUpCkhFTFBfSElOVCA9IFtUaXBdICVzCgpbcnVdCkhFTFBfV0VMQ09NRSA9INCU0L7QsdGA0L4g0L/QvtC20LDQu9C+0LLQsNGC0YwhINCa0L7QvNCw0L3QtNGLOiAvaGVscCDigKIgL21vdGQg4oCiIC9yYW5rIOKAoiAvcnR2CkhFTFBfRklSU1RfS0lMTCA9INCh0L7QstC10YI6IC9yYW5rIOKAlCDQt9Cy0LDQvdC40LUg0Lgg0L7Qv9GL0YIg4oCiIC9zdGF0c21lIOKAlCDRgdGC0LDRgtC40YHRgtC40LrQsCDigKIgL3JzIOKAlCDRgdCx0YDQvtGB0LjRgtGMINGB0YfRkdGCCkhFTFBfRklSU1RfREVBVEggPSDQodC+0LLQtdGCOiAvaHAg4oCUINC60YLQviDRg9Cx0LjQuyDigKIgL3JlcG9ydCDigJQg0YPRgNC+0L0g0L/QviDQvtGA0YPQttC40Y4g4oCiIC9tc291bmRzIOKAlCDQt9Cy0YPQutC4CkhFTFBfVElUTEUgPSBb0KHQtdGA0LLQtdGAXSDQmtC+0LzQsNC90LTRiyAo0LLQstC+0LTQuNGC0Ywg0LIg0YfQsNGCLCDQutC70LDQstC40YjQsCBZKToKSEVMUF9aVkFOSUUgPSBb0JfQstCw0L3QuNGPXSAvcmFuayAvc3RhdHNtZSAvc3RhdHMgL3RvcDE1IC9ob3QgL2hpc3RvcnkgL3JzCkhFTFBfS0FSVFkgPSBb0JrQsNGA0YLRi10gL3J0diAvbm9tIDzQutCw0YDRgtCwPiAvbm9tcyAvY2FuY2VsIC9uZXh0bWFwIC90aW1lbGVmdApIRUxQX0lHUkEgPSBb0JjQs9GA0LBdIC9ocCAvbWUgL3JlcG9ydCAvYWVuYWJsZSAvbXNvdW5kcyAv0L/QsNGA0LDRiNGO0YIgK1VTRSAoRSkKSEVMUF9FU0NIRSA9IFvQlNGA0YPQs9C+0LVdIC9hZG1pbnMgL21vdGQgL3J1cyAvZW5nIC9hbXhfaGVscCAo0LrQvtC90YHQvtC70YwpCkhFTFBfSElOVCA9IFvQodC+0LLQtdGCXSAlcwo='
-          printf '%s' "$LANG_B64" | base64 -d > /tmp/help_motd_local.txt
-          if [ ! -f "$LANG" ] || ! grep -q '^HELP_WELCOME' "$LANG"; then
-            cp -a "$LANG" "$LANG.bak.$(date -u +%Y%m%d%H%M%S)" 2>/dev/null || true
-            install -m 644 /tmp/help_motd_local.txt "$LANG"
-            echo "LANG_INSTALLED"
-          elif cmp -s /tmp/help_motd_local.txt "$LANG"; then
-            echo "LANG_MATCHES_LOCAL"
-          else
-            echo "LANG_PRESENT_DIFFERS_FROM_LOCAL"
-          fi
-          TS=$(date -u +%Y%m%d%H%M%S)
-          cp -a "$SRC" "$SRC.bak.$TS"
-          if grep -q 'register_dictionary("help_motd.txt")' "$SRC"; then
-            echo "REGISTER_DICTIONARY_ALREADY_PRESENT"
-          else
-            python3 - "$SRC" <<'PY'
-          import sys, re
-          p = sys.argv[1]
-          raw = open(p, "rb").read()
-          s = raw.decode("utf-8", "surrogateescape")
-          if 'register_dictionary("help_motd.txt")' not in s:
-              s2 = re.sub(r'(register_plugin\s*\(\s*PLUGIN\s*,\s*VERSION\s*,\s*AUTHOR\s*\))', r'\1\n\tregister_dictionary("help_motd.txt")', s, count=1)
-              if s2 == s:
-                  raise SystemExit("REGISTER_PLUGIN_NOT_FOUND")
-              open(p, "wb").write(s2.encode("utf-8", "surrogateescape"))
-              print("PATCHED")
+          echo "--- sqlite files ---"
+          ls -la "$AMXX/data/sqlite3/" 2>&1 || true
+          echo "--- sqlite content ---"
+          python3 - <<'PY'
+          import glob, sqlite3, os
+          files = glob.glob('/home/cs16/server/cstrike/addons/amxmodx/data/sqlite3/*')
+          for p in files:
+              print('===', p, os.path.getsize(p))
+              try:
+                  con = sqlite3.connect('file:' + p + '?mode=ro', uri=True)
+                  cur = con.cursor()
+                  tabs = [r[0] for r in cur.execute("SELECT name FROM sqlite_master WHERE type='table'")]
+                  print('tables:', tabs)
+                  for t in tabs:
+                      try:
+                          n = cur.execute(f'SELECT COUNT(*) FROM "{t}"').fetchone()[0]
+                          cols = [c[1] for c in cur.execute(f'PRAGMA table_info("{t}")')]
+                          print(f'  {t}: rows={n} cols={cols}')
+                          rows = cur.execute(f'SELECT * FROM "{t}" LIMIT 10').fetchall()
+                          for r in rows:
+                              print('   ', r)
+                      except Exception as e:
+                          print('   table err', t, e)
+                  con.close()
+              except Exception as e:
+                  print('open err', p, e)
           PY
-          fi
-          echo "--- after patch ---"
-          sed -n '24,34p' "$SRC"
-          echo "--- compile ---"
-          cd "$AMXX/scripting"
-          rm -f /tmp/help_motd_new.amxx
-          ./amxxpc help_motd.sma -o/tmp/help_motd_new.amxx -iinclude 2>&1 | tail -25
-          if [ ! -s /tmp/help_motd_new.amxx ]; then echo "COMPILE_FAILED"; echo "=== DONE ==="; exit 1; fi
-          ls -la /tmp/help_motd_new.amxx
-          cp -a "$PLUG" "$PLUG.bak.$TS" 2>/dev/null || true
-          install -m 644 /tmp/help_motd_new.amxx "$PLUG"
-          echo "--- restart cs16 ---"
-          systemctl restart cs16
-          sleep 3
-          echo "cs16_active=$(systemctl is-active cs16)"
-          echo "--- service log tail ---"
-          journalctl -u cs16 --since '20 sec ago' --no-pager 2>&1 | tail -20
+          echo "--- latest amxx log errors ---"
+          LOG="$AMXX/logs/L$(date -u +%Y%m%d).log"
+          if [ -f "$LOG" ]; then grep -iE 'error|fail|invalid|unable|sql' "$LOG" | tail -25 || true; else echo "no log $LOG"; fi
+          echo "--- cs16 journal errors last 30 min ---"
+          journalctl -u cs16 --since '30 min ago' --no-pager 2>&1 | grep -iE 'error|fail|sql|aes|csstats' | grep -viE 'dlopen|with error|S_API|steamclient|SteamIdHashSalt|SteamAPI' | tail -30 || true
           echo "=== DONE ==="
           REMOTE_EOF
