@@ -37,6 +37,10 @@ export default async function handler(req, res) {
         ]);
 
         const ping = Date.now() - start;
+        const serverName = data.name || 'CS 1.6 Server';
+        // Hostname "CS 1.6 Public | Classic [3/20] map" reports human-only online count;
+        // A2S players field includes bots, so prefer the hostname count when present.
+        const humans = /\[(\d+)\/(\d+)\]/.exec(serverName);
 
         // Формируем ответ
         const response = {
@@ -44,15 +48,16 @@ export default async function handler(req, res) {
             host,
             port,
             map: data.map || 'unknown',
-            players: data.players || 0,
-            maxplayers: data.maxPlayers || 20,
+            players: humans ? parseInt(humans[1], 10) : (data.players || 0),
+            maxplayers: humans ? parseInt(humans[2], 10) : (data.maxPlayers || 20),
             ping,
-            serverName: data.name || 'CS 1.6 Server',
+            serverName,
             playersList: (data.playersList || []).map(p => ({
                 name: p.name,
                 score: p.score,
                 duration: p.duration
-            }))
+            })),
+            updatedAt: new Date().toISOString()
         };
 
         res.setHeader('Cache-Control', 'no-store, max-age=0');
@@ -67,7 +72,8 @@ export default async function handler(req, res) {
             host,
             port,
             error: err.message,
-            ping: null
+            ping: null,
+            updatedAt: new Date().toISOString()
         });
     }
 }

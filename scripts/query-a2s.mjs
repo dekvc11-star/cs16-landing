@@ -113,15 +113,22 @@ function query() {
 
 try {
     const info = await query();
+    const serverName = info.serverName || 'CS 1.6 Server';
+    // Dynamic hostname contains the human-only online count, e.g. "CS 1.6 Public | Classic [3/20] de_dust2_2x2".
+    // A2S players field includes bots, so prefer the hostname count when present.
+    const humans = /\[(\d+)\/(\d+)\]/.exec(serverName);
+    const players = humans ? Number(humans[1]) : (info.players ?? 0);
+    const maxplayers = humans ? Number(humans[2]) : (info.maxplayers ?? 20);
+
     console.log(JSON.stringify({
         online: true,
         host: HOST,
         port: PORT,
         map: info.map || 'unknown',
-        players: info.players ?? 0,
-        maxplayers: info.maxplayers ?? 20,
+        players,
+        maxplayers,
         ping: info.ping,
-        serverName: info.serverName || 'CS 1.6 Server',
+        serverName,
         playersList: [],
         updatedAt: new Date().toISOString()
     }));

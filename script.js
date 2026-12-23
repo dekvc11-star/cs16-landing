@@ -15,7 +15,7 @@ const pulseDot = document.getElementById('pulseDot');
 const statusText = document.getElementById('statusText');
 const mapName = document.getElementById('mapName');
 const playersOnline = document.getElementById('playersOnline');
-const serverPing = document.getElementById('serverPing');
+const statusUpdated = document.getElementById('statusUpdated');
 const connectBtn = document.getElementById('connectBtn');
 const toast = document.getElementById('toast');
 
@@ -38,6 +38,15 @@ function setLoading(isLoading) {
     }
 }
 
+function formatUpdated(iso) {
+    if (!iso) return '—';
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return '—';
+    return d.toLocaleString('ru-RU', {
+        day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'
+    });
+}
+
 function setStatus(online, data = {}) {
     statusCard.classList.remove('loading');
 
@@ -47,7 +56,7 @@ function setStatus(online, data = {}) {
         statusText.textContent = 'Сервер онлайн';
         mapName.textContent = data.map || '—';
         playersOnline.textContent = `${data.players || 0} / ${data.maxplayers || 20}`;
-        serverPing.textContent = typeof data.ping === 'number' ? `${data.ping} ms` : '— ms';
+        statusUpdated.textContent = formatUpdated(data.updatedAt);
         connectBtn.href = `steam://connect/${SERVER_IP}:${SERVER_PORT}`;
         connectBtn.style.pointerEvents = 'auto';
         connectBtn.style.opacity = '1';
@@ -57,7 +66,7 @@ function setStatus(online, data = {}) {
         statusText.textContent = 'Сервер недоступен';
         mapName.textContent = '—';
         playersOnline.textContent = '— / —';
-        serverPing.textContent = '— ms';
+        statusUpdated.textContent = '—';
         connectBtn.style.pointerEvents = 'none';
         connectBtn.style.opacity = '0.5';
     }
@@ -81,7 +90,7 @@ async function fetchServerStatus() {
 
         const data = await res.json();
 
-        // Ожидаем формат: { online: true, map, players, maxplayers, ping, playersList: [...] }
+        // Ожидаем формат: { online: true, map, players, maxplayers, updatedAt, playersList: [...] }
         setStatus(data.online === true, data);
 
         // Обновим карты если есть
