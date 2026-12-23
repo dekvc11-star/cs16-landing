@@ -287,6 +287,32 @@ a:hover { color: var(--gold); }
     background: var(--accent-dim);
 }
 
+.btn-nonsteam {
+    background: var(--accent-dim);
+    color: var(--accent);
+    border: 1px solid var(--accent);
+}
+
+.btn-nonsteam:hover {
+    background: var(--accent);
+    color: #000;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 24px rgba(0, 212, 255, 0.4);
+}
+
+.connect-hint {
+    margin-top: 20px;
+    color: var(--fg-muted);
+    font-size: 0.9rem;
+    line-height: 1.7;
+    max-width: 620px;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.connect-hint strong { color: var(--fg); }
+.connect-hint code { white-space: nowrap; }
+
 /* ===== FEATURES ===== */
 .features {
     position: relative;
@@ -490,10 +516,10 @@ a:hover { color: var(--gold); }
     transform: scale(1.05);
 }
 
-.map-tag.night {
-    border-color: var(--danger);
-    color: var(--danger);
-    background: var(--danger-dim);
+.map-tag.active {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: var(--accent-dim);
 }
 
 /* ===== FOOTER ===== */
@@ -543,6 +569,8 @@ a:hover { color: var(--gold); }
     left: 50%;
     transform: translateX(-50%) translateY(100px);
     opacity: 0;
+    max-width: calc(100vw - 32px);
+    text-align: center;
     background: var(--bg-card);
     border: 1px solid var(--accent);
     color: var(--accent);

@@ -15,7 +15,6 @@ const pulseDot = document.getElementById('pulseDot');
 const statusText = document.getElementById('statusText');
 const mapName = document.getElementById('mapName');
 const playersOnline = document.getElementById('playersOnline');
-const statusUpdated = document.getElementById('statusUpdated');
 const connectBtn = document.getElementById('connectBtn');
 const toast = document.getElementById('toast');
 
@@ -38,15 +37,6 @@ function setLoading(isLoading) {
     }
 }
 
-function formatUpdated(iso) {
-    if (!iso) return '—';
-    const d = new Date(iso);
-    if (Number.isNaN(d.getTime())) return '—';
-    return d.toLocaleString('ru-RU', {
-        day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'
-    });
-}
-
 function setStatus(online, data = {}) {
     statusCard.classList.remove('loading');
 
@@ -56,7 +46,6 @@ function setStatus(online, data = {}) {
         statusText.textContent = 'Сервер онлайн';
         mapName.textContent = data.map || '—';
         playersOnline.textContent = `${data.players || 0} / ${data.maxplayers || 20}`;
-        statusUpdated.textContent = formatUpdated(data.updatedAt);
         connectBtn.href = `steam://connect/${SERVER_IP}:${SERVER_PORT}`;
         connectBtn.style.pointerEvents = 'auto';
         connectBtn.style.opacity = '1';
@@ -66,7 +55,6 @@ function setStatus(online, data = {}) {
         statusText.textContent = 'Сервер недоступен';
         mapName.textContent = '—';
         playersOnline.textContent = '— / —';
-        statusUpdated.textContent = '—';
         connectBtn.style.pointerEvents = 'none';
         connectBtn.style.opacity = '0.5';
     }
@@ -115,25 +103,34 @@ function updateMapTags(currentMap) {
     ];
 
     mapList.innerHTML = maps.map(m =>
-        `<span class="map-tag ${m === currentMap ? 'active' : ''} ${m === 'de_dust2_2x2' ? 'night' : ''}">${m}</span>`
+        `<span class="map-tag ${m === currentMap ? 'active' : ''}">${m}</span>`
     ).join('');
 }
 
-// ===== COPY IP =====
-function copyIP() {
-    const ip = `${SERVER_IP}:${SERVER_PORT}`;
-    navigator.clipboard.writeText(ip).then(() => {
-        showToast(`Скопировано: ${ip}`);
-    }).catch(() => {
-        // Fallback
+// ===== COPY =====
+async function copyText(text, message) {
+    try {
+        await navigator.clipboard.writeText(text);
+        showToast(message);
+    } catch {
         const input = document.createElement('input');
-        input.value = ip;
+        input.value = text;
         document.body.appendChild(input);
         input.select();
         document.execCommand('copy');
         document.body.removeChild(input);
-        showToast(`Скопировано: ${ip}`);
-    });
+        showToast(message);
+    }
+}
+
+function copyIP() {
+    const ip = `${SERVER_IP}:${SERVER_PORT}`;
+    copyText(ip, `Скопировано: ${ip}`);
+}
+
+function copyConnectCommand() {
+    const command = `connect ${SERVER_IP}:${SERVER_PORT}`;
+    copyText(command, 'Команда connect скопирована — вставь в консоль (~)');
 }
 
 // ===== INIT =====
@@ -149,8 +146,9 @@ document.addEventListener('DOMContentLoaded', () => {
         if (refreshInterval) clearInterval(refreshInterval);
     });
 
-    // Кнопка копирования IP
-    document.querySelector('.btn-tertiary')?.addEventListener('click', copyIP);
+    // Кнопки копирования
+    document.getElementById('copyIpBtn')?.addEventListener('click', copyIP);
+    document.getElementById('nonSteamBtn')?.addEventListener('click', copyConnectCommand);
 });
 
 // Видимость вкладки — пауза обновлений
