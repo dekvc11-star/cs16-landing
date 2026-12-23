@@ -1,8 +1,0 @@
-[en]
-ELOTB_SWAPPED = [Balance] %s and %s swapped teams to balance ELO.
-ELOTB_MOVED = [Balance] %s moved to team %s to balance team sizes.
-ELOTB_YOU_MOVED = [Balance] You were moved to another team for balance.
-[ru]
-ELOTB_SWAPPED = [Баланс] %s и %s поменялись командами для равновесия по ELO.
-ELOTB_MOVED = [Баланс] %s переведён в команду %s для выравнивания составов.
-ELOTB_YOU_MOVED = [Баланс] Вы переведены в другую команду для равновесия.
