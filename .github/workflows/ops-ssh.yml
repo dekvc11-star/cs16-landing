@@ -10,9 +10,6 @@ jobs:
   run:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout ops files
-        uses: actions/checkout@v4
-
       - name: Setup SSH
         env:
           SSH_KEY_B64: ${{ secrets.CS16_SSH_KEY_B64 }}
@@ -25,39 +22,60 @@ jobs:
           printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/known_hosts
 
-      - name: Upload updated balancer source
-        run: |
-          scp -i ~/.ssh/id_ed25519 -o BatchMode=yes -o ConnectTimeout=15 \
-            .github/ops/elo_team_balancer.sma root@5.230.179.242:/tmp/
-
-      - name: Recompile balancer and restart cs16
+      - name: Revoke temporary deploy key and audit ranks
         run: |
           ssh -i ~/.ssh/id_ed25519 -o BatchMode=yes -o ConnectTimeout=15 root@5.230.179.242 'bash -s' <<'REMOTE_EOF'
           set -euo pipefail
-          echo "=== REBUILD ELOTB $(date -u) ==="
+          echo "=== SSH CLEANUP $(date -u) ==="
           AMXX=/home/cs16/server/cstrike/addons/amxmodx
-          SCR="$AMXX/scripting"
-          BKDIR="/root/deploy/backup-elotb-$(date -u +%Y%m%d-%H%M%S)"
-          mkdir -p "$BKDIR"
-          cp -a "$AMXX/plugins/elo_team_balancer.amxx" "$SCR/elo_team_balancer.sma" "$BKDIR/" 2>/dev/null || true
-          install -o cs16 -g cs16 -m 644 /tmp/elo_team_balancer.sma "$SCR/elo_team_balancer.sma"
-          cd "$SCR"
-          LD_LIBRARY_PATH=. ./amxxpc elo_team_balancer.sma -o/tmp/elo_team_balancer.amxx -iinclude
-          install -o cs16 -g cs16 -m 644 /tmp/elo_team_balancer.amxx "$AMXX/plugins/elo_team_balancer.amxx"
-          chown cs16:cs16 "$AMXX/plugins/help_motd.amxx"
-          rm -f /tmp/dynamic_hostname.amxx /tmp/dynamic_hostname.compile.log /tmp/dynamic_hostname.sma \
-                /tmp/elo_team_balancer.amxx /tmp/elo_team_balancer.compile.log /tmp/elo_team_balancer.sma /tmp/elotb.txt
-          echo "--- installed ---"
-          ls -la "$AMXX/plugins/elo_team_balancer.amxx" "$AMXX/plugins/help_motd.amxx"
-          systemctl restart cs16
-          sleep 8
-          systemctl is-active cs16
-          echo "--- tmp leftovers ---"
-          ls -la /tmp/dynamic_hostname.* /tmp/elo_team_balancer.* /tmp/elotb.txt 2>/dev/null || echo "none"
-          echo "--- auth keys fingerprints (unchanged) ---"
+
+          echo "--- rank DB snapshot (Admin rows) ---"
+          python3 - <<'PY'
+          import sqlite3, os
+          base = '/home/cs16/server/cstrike/addons/amxmodx/data/sqlite3'
+          for db in ('aes.sq3', 'csstats.sq3'):
+              p = os.path.join(base, db)
+              con = sqlite3.connect('file:' + p + '?mode=ro', uri=True)
+              tables = [r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")]
+              for t in tables:
+                  cols = [r[1] for r in con.execute(f'PRAGMA table_info("{t}")')]
+                  print(db, t, 'columns:', cols)
+                  for row in con.execute(f'SELECT * FROM "{t}"'):
+                      if any('admin' in str(v).lower() for v in row):
+                          print('  row:', row)
+              con.close()
+          PY
+
+          BK="/root/deploy/authorized_keys.bak.$(date -u +%Y%m%d-%H%M%S)"
+          cp -a /root/.ssh/authorized_keys "$BK"
+          chmod 600 "$BK"
+
+          python3 - <<'PY'
+          blob = 'AAAAC3NzaC1lZDI1NTE5AAAAIL7yuAPYNvxZvWdTEeD5cMWmUPydTziufELy5KwphQyj'
+          p = '/root/.ssh/authorized_keys'
+          lines = open(p, 'r', encoding='utf-8').read().splitlines()
+          kept = [ln for ln in lines if blob not in ln]
+          removed = len(lines) - len(kept)
+          if removed != 1:
+              raise SystemExit(f'expected to remove 1 deploy key line, would remove {removed}; aborting')
+          tmp = p + '.new'
+          with open(tmp, 'w', encoding='utf-8', newline='\n') as f:
+              for ln in kept:
+                  f.write(ln + '\n')
+          import os
+          os.chmod(tmp, 0o600)
+          os.replace(tmp, p)
+          print('removed deploy key lines:', removed)
+          PY
+
+          echo "--- authorized_keys after cleanup (remaining fingerprints) ---"
           while IFS= read -r line; do
             [ -n "$line" ] || continue
             printf '%s\n' "$line" | ssh-keygen -lf - 2>/dev/null || echo "unparsed line"
           done < /root/.ssh/authorized_keys
-          echo "=== REBUILD DONE ==="
+          echo "remaining lines: $(wc -l < /root/.ssh/authorized_keys)"
+          echo "backup: $BK"
+          echo "--- service ---"
+          systemctl is-active cs16
+          echo "=== SSH CLEANUP DONE ==="
           REMOTE_EOF
