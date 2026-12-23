@@ -10,6 +10,9 @@ jobs:
   run:
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout ops files
+        uses: actions/checkout@v4
+
       - name: Setup SSH
         env:
           SSH_KEY_B64: ${{ secrets.CS16_SSH_KEY_B64 }}
@@ -22,80 +25,39 @@ jobs:
           printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/known_hosts
 
-      - name: Final server audit
+      - name: Upload updated balancer source
+        run: |
+          scp -i ~/.ssh/id_ed25519 -o BatchMode=yes -o ConnectTimeout=15 \
+            .github/ops/elo_team_balancer.sma root@5.230.179.242:/tmp/
+
+      - name: Recompile balancer and restart cs16
         run: |
           ssh -i ~/.ssh/id_ed25519 -o BatchMode=yes -o ConnectTimeout=15 root@5.230.179.242 'bash -s' <<'REMOTE_EOF'
-          set -uo pipefail
-          echo "=== FINAL AUDIT $(date -u) ==="
+          set -euo pipefail
+          echo "=== REBUILD ELOTB $(date -u) ==="
           AMXX=/home/cs16/server/cstrike/addons/amxmodx
-          CFG="$AMXX/configs"
-
-          echo "--- service ---"
+          SCR="$AMXX/scripting"
+          BKDIR="/root/deploy/backup-elotb-$(date -u +%Y%m%d-%H%M%S)"
+          mkdir -p "$BKDIR"
+          cp -a "$AMXX/plugins/elo_team_balancer.amxx" "$SCR/elo_team_balancer.sma" "$BKDIR/" 2>/dev/null || true
+          install -o cs16 -g cs16 -m 644 /tmp/elo_team_balancer.sma "$SCR/elo_team_balancer.sma"
+          cd "$SCR"
+          LD_LIBRARY_PATH=. ./amxxpc elo_team_balancer.sma -o/tmp/elo_team_balancer.amxx -iinclude
+          install -o cs16 -g cs16 -m 644 /tmp/elo_team_balancer.amxx "$AMXX/plugins/elo_team_balancer.amxx"
+          chown cs16:cs16 "$AMXX/plugins/help_motd.amxx"
+          rm -f /tmp/dynamic_hostname.amxx /tmp/dynamic_hostname.compile.log /tmp/dynamic_hostname.sma \
+                /tmp/elo_team_balancer.amxx /tmp/elo_team_balancer.compile.log /tmp/elo_team_balancer.sma /tmp/elotb.txt
+          echo "--- installed ---"
+          ls -la "$AMXX/plugins/elo_team_balancer.amxx" "$AMXX/plugins/help_motd.amxx"
+          systemctl restart cs16
+          sleep 8
           systemctl is-active cs16
-          systemctl is-enabled cs16
-
-          echo "--- plugin entries ---"
-          grep -nE 'dynamic_hostname|elo_team_balancer|help_motd|csstatsx_sql|aes_main' "$CFG/plugins.ini" || true
-          echo "--- plugin files ---"
-          ls -la "$AMXX/plugins/dynamic_hostname.amxx" "$AMXX/plugins/elo_team_balancer.amxx" \
-                 "$AMXX/plugins/help_motd.amxx" "$AMXX/plugins/csstatsx_sql.amxx" \
-                 "$AMXX/data/lang/elotb.txt" "$AMXX/data/lang/help_motd.txt"
-          echo "--- help_motd source dictionary reg ---"
-          grep -n 'register_dictionary' "$AMXX/scripting/help_motd.sma" || true
-
-          echo "--- AMXX log errors / new plugins ---"
-          LOG="$AMXX/logs/L$(date -u +%Y%m%d).log"
-          ls -lat "$AMXX/logs" | head -8
-          if [ -f "$LOG" ]; then
-            echo "log: $LOG ($(wc -l < "$LOG") lines)"
-            grep -inE 'elo|elotb|dynhost|dynamic_hostname|error|invalid|bad load|fail' "$LOG" | tail -40 || true
-          else
-            echo "no log for today at $LOG"
-          fi
-
-          echo "--- journal errors since boot ---"
-          journalctl -u cs16 --since "30 min ago" --no-pager | grep -iE 'error|fail|warn|amxx' | tail -30 || true
-
-          echo "--- database files ---"
-          ls -la "$AMXX/data/sqlite3/"
-          python3 - <<'PY'
-          import sqlite3, os
-          base = '/home/cs16/server/cstrike/addons/amxmodx/data/sqlite3'
-          for db in ('aes.sq3', 'csstats.sq3'):
-              p = os.path.join(base, db)
-              if not os.path.exists(p):
-                  print(db, 'MISSING')
-                  continue
-              con = sqlite3.connect(p)
-              cur = con.cursor()
-              tables = [r[0] for r in cur.execute("SELECT name FROM sqlite_master WHERE type='table'")]
-              print(db, 'tables:', tables)
-              for t in tables:
-                  try:
-                      n = cur.execute(f'SELECT COUNT(*) FROM "{t}"').fetchone()[0]
-                      print(' ', t, n)
-                  except Exception as e:
-                      print(' ', t, 'err', e)
-              con.close()
-          PY
-
-          echo "--- backups ---"
-          ls -d /root/deploy/backup-elotb-* 2>/dev/null | tail -3 || true
-          ls -la /root/deploy/backup-elotb-*/ 2>/dev/null | tail -15 || true
-
-          echo "--- authorized_keys (redacted) ---"
-          nl -ba /root/.ssh/authorized_keys | sed -E 's/(AAAA[A-Za-z0-9+\/]{12})[A-Za-z0-9+\/=]*/\1.../'
-          echo "--- authorized_keys fingerprints ---"
+          echo "--- tmp leftovers ---"
+          ls -la /tmp/dynamic_hostname.* /tmp/elo_team_balancer.* /tmp/elotb.txt 2>/dev/null || echo "none"
+          echo "--- auth keys fingerprints (unchanged) ---"
           while IFS= read -r line; do
             [ -n "$line" ] || continue
             printf '%s\n' "$line" | ssh-keygen -lf - 2>/dev/null || echo "unparsed line"
           done < /root/.ssh/authorized_keys
-
-          echo "--- help_motd.amxx base64 ---"
-          base64 -w0 "$AMXX/plugins/help_motd.amxx" || true
-          echo ""
-
-          echo "--- tmp upload leftovers ---"
-          ls -la /tmp/dynamic_hostname.* /tmp/elo_team_balancer.* /tmp/elotb.txt 2>/dev/null || true
-          echo "=== AUDIT DONE ==="
+          echo "=== REBUILD DONE ==="
           REMOTE_EOF

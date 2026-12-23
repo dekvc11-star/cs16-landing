@@ -48,11 +48,9 @@ public EventRoundNew()
 {
     g_iRoundsSinceSwap++;
 
+    // Clear stale pending switches from the previous round before planning a new one.
     for (new id = 1; id <= MaxClients; id++)
-    {
-        if (g_iPendingTeam[id] != TEAM_UNASSIGNED && !is_user_connected(id))
-            g_iPendingTeam[id] = TEAM_UNASSIGNED;
-    }
+        g_iPendingTeam[id] = TEAM_UNASSIGNED;
 
     if (!get_pcvar_num(g_pEnable))
         return;
