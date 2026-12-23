@@ -22,35 +22,26 @@ jobs:
           printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/known_hosts
 
-      - name: Raise network rate limits (maxrate 100000, minrate 25000)
+      - name: Inspect AMXX toolchain and config
         run: |
           ssh -i ~/.ssh/id_ed25519 -o BatchMode=yes -o ConnectTimeout=15 root@5.230.179.242 'bash -s' <<'REMOTE_EOF'
-          set -euo pipefail
-          echo "=== RAISE NETWORK LIMITS $(date -u) ==="
-          CFG=/home/cs16/server/cstrike/server.cfg
-          cp -a "$CFG" "$CFG.bak.$(date -u +%Y%m%d-%H%M%S)"
-          python3 - "$CFG" <<'PY'
-          import re, sys
-          p = sys.argv[1]
-          s = open(p, encoding='utf-8', errors='replace').read()
-          s2, n1 = re.subn(r'(?m)^\s*sv_maxrate\s+\S+.*$', 'sv_maxrate 100000', s)
-          s2, n2 = re.subn(r'(?m)^\s*sv_minrate\s+\S+.*$', 'sv_minrate 25000', s2)
-          if n1 == 0:
-              s2 += '\nsv_maxrate 100000\n'
-              n1 = 1
-          if n2 == 0:
-              s2 += '\nsv_minrate 25000\n'
-              n2 = 1
-          if not s2.endswith('\n'):
-              s2 += '\n'
-          open(p, 'w', encoding='utf-8', newline='\n').write(s2)
-          print('updated maxrate=%d minrate=%d' % (n1, n2))
-          PY
-          echo "--- resulting lines ---"
-          grep -nE '^(sys_ticrate|sv_maxrate|sv_minrate|sv_maxupdaterate|sv_minupdaterate)' "$CFG" || true
-          echo "--- other cfg/ini overrides ---"
-          grep -rnE 'sv_maxrate|sv_minrate' /home/cs16/server/cstrike --include='*.cfg' --include='*.ini' 2>/dev/null | head -25 || true
-          echo "--- backups ---"
-          ls -la "$CFG".bak.* | tail -3
+          echo "=== INSPECT AMXX TOOLCHAIN $(date -u) ==="
+          AMXX=/home/cs16/server/cstrike/addons/amxmodx
+          echo "--- scripting dir (subset) ---"
+          ls -la "$AMXX/scripting" | head -50
+          echo "--- compiler candidates ---"
+          find "$AMXX" -maxdepth 4 \( -name 'amxxpc*' -o -name 'compile.sh' -o -name '*.inc' \) 2>/dev/null | head -40
+          echo "--- needed includes ---"
+          ls -la "$AMXX/scripting/include/csstatsx_sql.inc" "$AMXX/scripting/include/reapi.inc" 2>&1 || true
+          echo "--- modules.ini ---"
+          cat "$AMXX/configs/modules.ini"
+          echo "--- plugins.ini ---"
+          cat "$AMXX/configs/plugins.ini"
+          echo "--- hostname refs ---"
+          grep -rn 'hostname' /home/cs16/server/cstrike/*.cfg "$AMXX/configs" 2>/dev/null | head -20 || true
+          echo "--- amxx build info ---"
+          ls -la "$AMXX" | head -30
+          echo "--- current amxx cfg tail ---"
+          tail -30 "$AMXX/configs/amxx.cfg" 2>/dev/null || true
           echo "=== DONE ==="
           REMOTE_EOF
