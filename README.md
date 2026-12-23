@@ -44,7 +44,7 @@ Non-Steam (копируется в один клик по коду):
 `connect 5.230.179.242:27015`
 
 Steam:
-[Подключиться в Steam](steam://connect/5.230.179.242:27015)
+[Подключиться в Steam](https://dekvc11-star.github.io/cs16-landing/steam)
 
 🌐 Сайт и онлайн: https://dekvc11-star.github.io/cs16-landing/
 ```

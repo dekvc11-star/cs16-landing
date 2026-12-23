@@ -43,7 +43,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p _site
-          cp index.html style.css script.js og-image.png _site/
+          cp index.html style.css script.js og-image.png steam.html _site/
           VERSION="${GITHUB_SHA::7}"
           sed -i "s|href=\"style.css\"|href=\"style.css?v=${VERSION}\"|" _site/index.html
           sed -i "s|src=\"script.js\"|src=\"script.js?v=${VERSION}\"|" _site/index.html
