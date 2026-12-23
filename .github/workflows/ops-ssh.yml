@@ -22,35 +22,42 @@ jobs:
           printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/known_hosts
 
-      - name: Fix fail2ban false-positive bans
+      - name: Tune fail2ban to avoid legit lockouts
         run: |
           ssh -i ~/.ssh/id_ed25519 -o BatchMode=yes -o ConnectTimeout=15 root@5.230.179.242 'bash -s' <<'REMOTE_EOF'
-          echo "=== FIX $(date -u) ==="
-          echo "--- before: jail config ---"
-          cat /etc/fail2ban/jail.d/sshd-ops.local
-          echo "--- before: sshd-preauth filter ---"
-          cat /etc/fail2ban/filter.d/sshd-preauth.conf
+          echo "=== TUNE $(date -u) ==="
           JAIL=/etc/fail2ban/jail.d/sshd-ops.local
           cp -a "$JAIL" "$JAIL.bak.$(date -u +%Y%m%d%H%M%S)"
-          sed -i 's/sshd\[mode=aggressive\]/sshd/g' "$JAIL"
-          echo "--- after: jail config ---"
+          python3 - <<'PY'
+          import re
+
+          p = "/etc/fail2ban/jail.d/sshd-ops.local"
+          s = open(p).read()
+          parts = re.split(r"(?m)^(?=\[)", s)
+          out = []
+          for part in parts:
+              if part.startswith("[sshd]"):
+                  part = re.sub(r"(?m)^maxretry\s*=.*$", "maxretry = 5", part)
+                  part = re.sub(r"(?m)^bantime\s*=.*$", "bantime = 1h", part)
+              if part.startswith("[sshd-preauth]"):
+                  part = re.sub(r"(?m)^enabled\s*=.*$", "enabled = false", part)
+              out.append(part)
+          open(p, "w").write("".join(out))
+          PY
+          echo "--- jail config after ---"
           cat "$JAIL"
           fail2ban-client reload
           sleep 2
-          echo "--- unban legit IPs ---"
           for ip in 84.42.92.52 217.177.33.252; do
             fail2ban-client set sshd unbanip "$ip" 2>&1 || true
-            fail2ban-client set sshd-preauth unbanip "$ip" 2>&1 || true
           done
-          sleep 1
-          echo "--- banned now ---"
-          fail2ban-client banned 2>&1
-          echo "--- jail sshd status ---"
+          echo "--- fail2ban jails ---"
+          fail2ban-client status 2>&1
+          echo "--- sshd jail ---"
           fail2ban-client status sshd 2>&1
-          echo "--- ufw after ---"
-          ufw status numbered 2>&1 | head -30
-          echo "--- filter test: Normal Shutdown line ---"
-          echo "Dec 23 13:13:16 my-serv sshd-session[11349]: Received disconnect from 84.42.92.52 port 7108:11: Normal Shutdown [preauth]" > /tmp/f2b_test.log
-          fail2ban-regex /tmp/f2b_test.log /etc/fail2ban/filter.d/sshd.conf 2>&1 | tail -12
+          echo "--- banned ---"
+          fail2ban-client banned 2>&1
+          echo "--- ufw ---"
+          ufw status numbered 2>&1 | head -20
           echo "=== DONE ==="
           REMOTE_EOF
