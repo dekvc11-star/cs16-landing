@@ -22,30 +22,24 @@ jobs:
           printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/known_hosts
 
-      - name: SSH protection status + seed bans for known attackers
+      - name: Authorize mobile SSH key
         run: |
           ssh -i ~/.ssh/id_ed25519 -o BatchMode=yes -o ConnectTimeout=15 root@5.230.179.242 'bash -s' <<'REMOTE_EOF'
-          echo "=== STATUS $(date -u) ==="
-          echo "--- fail2ban jails ---"
-          fail2ban-client status 2>&1 | sed -n '1,20p'
-          echo "--- seed ban known repeat attackers from logs ---"
-          for ip in 101.36.116.204 103.106.100.161 103.106.100.160 50.6.22.250 157.230.239.31 116.16.188.167 198.145.109.200; do
-            fail2ban-client set sshd banip "$ip" >/dev/null 2>&1 && echo "banned $ip" || echo "skip $ip"
-          done
-          sleep 2
-          echo "--- sshd jail ---"
-          fail2ban-client status sshd 2>&1
-          echo "--- sshd-preauth jail ---"
-          fail2ban-client status sshd-preauth 2>&1
-          echo "--- fail2ban log tail ---"
-          journalctl -u fail2ban --since '10 min ago' --no-pager | tail -25
-          echo "--- ufw status numbered ---"
-          ufw status numbered 2>&1 | head -35
-          echo "--- ssh auth events last 10 min ---"
-          journalctl -u ssh --since '10 min ago' --no-pager | grep -E 'Failed password|Invalid user|Timeout before|Received disconnect|Disconnected from|Connection closed|Connection reset|kex_exchange|Accepted publickey' | tail -30
-          echo "--- established :22 ---"
-          ss -tn state established '( sport = :22 )' | wc -l
-          echo "--- port check ---"
-          sshd -T 2>/dev/null | grep -E '^(port|allowusers|maxstartups|maxauthtries|logingracetime) ' | sort
+          set -euo pipefail
+          KEY='ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGlRMszb7kT2eirZseR6EZYWQqgU8bCEdITPUluwpK/E'
+          mkdir -p /root/.ssh
+          chmod 700 /root/.ssh
+          touch /root/.ssh/authorized_keys
+          chmod 600 /root/.ssh/authorized_keys
+          if grep -qF "$KEY" /root/.ssh/authorized_keys; then
+            echo "KEY_ALREADY_PRESENT"
+          else
+            printf '%s\n' "$KEY" >> /root/.ssh/authorized_keys
+            echo "KEY_ADDED"
+          fi
+          echo "authorized_keys_lines=$(wc -l < /root/.ssh/authorized_keys)"
+          echo "ed25519_keys=$(grep -c '^ssh-ed25519 ' /root/.ssh/authorized_keys || true)"
+          ls -ld /root /root/.ssh /root/.ssh/authorized_keys
+          sshd -T 2>/dev/null | grep -E '^(pubkeyauthentication|permitrootlogin|allowusers|port) ' | sort
           echo "=== DONE ==="
           REMOTE_EOF
