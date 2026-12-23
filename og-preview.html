@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>CS 1.6 Public | Classic — OG preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 1200px; height: 630px; overflow: hidden; }
+body {
+    background: #0a0a12;
+    color: #e8e8f0;
+    font-family: 'Roboto', sans-serif;
+    position: relative;
+}
+.bg-glow {
+    position: absolute;
+    width: 760px; height: 760px;
+    right: -260px; top: -330px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(0, 212, 255, 0.20) 0%, rgba(0, 212, 255, 0) 70%);
+}
+.bg-glow2 {
+    position: absolute;
+    width: 620px; height: 620px;
+    left: -260px; bottom: -340px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 215, 0, 0.10) 0%, rgba(255, 215, 0, 0) 70%);
+}
+.bg-grid {
+    position: absolute;
+    inset: 0;
+    background-image:
+        linear-gradient(rgba(0, 212, 255, 0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 212, 255, 0.045) 1px, transparent 1px);
+    background-size: 60px 60px;
+}
+.content {
+    position: relative;
+    z-index: 1;
+    height: 100%;
+    padding: 54px 72px 50px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+.brand { display: flex; align-items: center; gap: 18px; }
+.logo-icon { width: 60px; height: 60px; flex-shrink: 0; }
+.logo-text {
+    font-family: 'Orbitron', sans-serif;
+    font-weight: 700;
+    font-size: 36px;
+    background: linear-gradient(135deg, #00d4ff, #ffd700);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+.hero { text-align: center; }
+.hero h1 {
+    font-family: 'Orbitron', sans-serif;
+    font-weight: 900;
+    font-size: 94px;
+    line-height: 1.05;
+    letter-spacing: -1px;
+    margin-bottom: 16px;
+    background: linear-gradient(135deg, #fff 0%, #00d4ff 55%, #ffd700 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    filter: drop-shadow(0 0 34px rgba(0, 212, 255, 0.20));
+}
+.hero p { font-size: 29px; color: #8888a0; font-weight: 400; }
+.bottom {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+}
+.ip-card {
+    display: flex;
+    align-items: center;
+    padding: 22px 30px;
+    border-radius: 16px;
+    background: linear-gradient(145deg, #161628, #11111f);
+    border: 1px solid #2a2a44;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45), 0 0 48px rgba(0, 212, 255, 0.10);
+    position: relative;
+    overflow: hidden;
+}
+.ip-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, #00d4ff, #ffd700);
+}
+.ip-label {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 14px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #8888a0;
+    margin-bottom: 7px;
+}
+.ip-value {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 38px;
+    font-weight: 700;
+    color: #e8e8f0;
+    white-space: nowrap;
+}
+.side { display: flex; flex-direction: column; align-items: flex-end; gap: 12px; }
+.meta {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 16px;
+    color: #8888a0;
+    letter-spacing: 0.02em;
+}
+.meta b { color: #00d4ff; font-weight: 700; }
+.chips { display: flex; gap: 12px; }
+.chip {
+    font-family: 'Orbitron', sans-serif;
+    font-weight: 700;
+    font-size: 20px;
+    padding: 14px 24px;
+    border-radius: 10px;
+    white-space: nowrap;
+}
+.chip-nonsteam {
+    background: linear-gradient(135deg, #00d4ff, #0099cc);
+    color: #000;
+    box-shadow: 0 6px 26px rgba(0, 212, 255, 0.35);
+}
+.chip-steam {
+    background: #1b2838;
+    color: #c7d5e0;
+    border: 1px solid #2a475e;
+}
+</style>
+</head>
+<body>
+    <div class="bg-glow"></div>
+    <div class="bg-glow2"></div>
+    <div class="bg-grid"></div>
+    <div class="content">
+        <div class="brand">
+            <svg class="logo-icon" viewBox="0 0 64 64" fill="none">
+                <rect x="2" y="2" width="60" height="60" rx="8" stroke="#00d4ff" stroke-width="2"/>
+                <path d="M16 20h32M16 32h24M16 44h16" stroke="#00d4ff" stroke-width="3" stroke-linecap="round"/>
+                <circle cx="48" cy="48" r="8" fill="#ff3366"/>
+            </svg>
+            <span class="logo-text">CS 1.6 Public</span>
+        </div>
+
+        <div class="hero">
+            <h1>Classic Server</h1>
+            <p>Чистый классик. Без лишнего. Только игра.</p>
+        </div>
+
+        <div class="bottom">
+            <div class="ip-card">
+                <div>
+                    <div class="ip-label">IP сервера</div>
+                    <div class="ip-value">5.230.179.242:27015</div>
+                </div>
+            </div>
+            <div class="side">
+                <div class="meta"><b>de_dust2_2x2</b> · Classic / Public · 20 слотов</div>
+                <div class="chips">
+                    <span class="chip chip-nonsteam">Non-Steam</span>
+                    <span class="chip chip-steam">Steam</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
