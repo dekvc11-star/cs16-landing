@@ -43,6 +43,10 @@ jobs:
           set -euo pipefail
           mkdir -p _site
           cp index.html style.css script.js _site/
+          VERSION="${GITHUB_SHA::7}"
+          sed -i "s|href=\"style.css\"|href=\"style.css?v=${VERSION}\"|" _site/index.html
+          sed -i "s|src=\"script.js\"|src=\"script.js?v=${VERSION}\"|" _site/index.html
+          grep -E 'style\.css|script\.js' _site/index.html
           node scripts/query-a2s.mjs > _site/status.json
           cat _site/status.json
 
