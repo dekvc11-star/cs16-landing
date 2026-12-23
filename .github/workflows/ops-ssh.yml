@@ -1,0 +1,55 @@
+name: ops-ssh
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Setup SSH
+        env:
+          SSH_KEY_B64: ${{ secrets.CS16_SSH_KEY_B64 }}
+          SSH_KNOWN_HOSTS: ${{ secrets.CS16_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh
+          printf '%s' "$SSH_KEY_B64" | base64 -d > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+
+      - name: Remote diagnostics
+        run: |
+          ssh -i ~/.ssh/id_ed25519 -o BatchMode=yes -o ConnectTimeout=15 root@5.230.179.242 'bash -s' <<'REMOTE_EOF'
+          echo "=== DATE ==="
+          date -u
+          uptime
+          echo "=== SSH VERSION ==="
+          ssh -V 2>&1 || true
+          echo "=== SSHD EFFECTIVE CONFIG ==="
+          sshd -T 2>/dev/null | grep -E '^(port|permitrootlogin|passwordauthentication|kbdinteractiveauthentication|maxstartups|logingracetime|maxauthtries|usedns|allowusers|permitemptypasswords) ' | sort
+          echo "=== LISTEN ==="
+          ss -ltnp | grep -E 'sshd|:22 ' || true
+          echo "=== ESTABLISHED :22 ==="
+          ss -tn state established '( sport = :22 )' | wc -l
+          ss -tn state established '( sport = :22 )' | awk 'NR>1 {print $4}' | sed 's/:[^:]*$//' | sort | uniq -c | sort -rn | head -10
+          echo "=== UFW ==="
+          ufw status verbose 2>&1 || true
+          echo "=== FAIL2BAN ==="
+          command -v fail2ban-client >/dev/null 2>&1 && fail2ban-client status 2>&1 || echo "fail2ban not installed"
+          echo "=== AUTH EVENT COUNTS (2h) ==="
+          for pat in "Failed password" "Invalid user" "Timeout before authentication" "Connection closed by authenticating user" "banner exchange" "Maximum authentication attempts" "Connection reset" "kex_exchange_identification" "Did not receive identification" "Connection closed by"; do
+            echo "$pat : $(journalctl -u ssh --since '2 hours ago' --no-pager | grep -c "$pat")"
+          done
+          echo "=== NON-OURS SSH LOG (2h) ==="
+          journalctl -u ssh --since '2 hours ago' --no-pager | grep -vE 'Accepted publickey|pam_unix\(sshd:session\)|session (opened|closed)|Server listening|Started|Stopping|Stopped|Deactivated|Scheduled restart' | tail -80
+          echo "=== RAW SSH LOG (last 15 min) ==="
+          journalctl -u ssh --since '15 min ago' --no-pager | tail -30
+          echo "=== UFW ALLOW 22 RULES ==="
+          ufw status numbered 2>&1 | grep -E '22|80|27015' || true
+          echo "=== DONE ==="
+          REMOTE_EOF
