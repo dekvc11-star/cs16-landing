@@ -10,8 +10,8 @@ on:
       - 'scripts/**'
       - '.github/workflows/pages.yml'
   schedule:
-    # GitHub Actions cron runs at least every 5 minutes; live server status is refreshed on each run.
-    - cron: '*/5 * * * *'
+    # Refresh live A2S status every 5 minutes (offset from :00/:05 to avoid peak cron delays).
+    - cron: '3-58/5 * * * *'
   workflow_dispatch:
 
 permissions:
