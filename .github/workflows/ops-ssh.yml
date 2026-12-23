@@ -22,34 +22,124 @@ jobs:
           printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/known_hosts
 
-      - name: Remote diagnostics
+      - name: Apply SSH protection on server (port 22 kept)
         run: |
           ssh -i ~/.ssh/id_ed25519 -o BatchMode=yes -o ConnectTimeout=15 root@5.230.179.242 'bash -s' <<'REMOTE_EOF'
-          echo "=== DATE ==="
-          date -u
-          uptime
-          echo "=== SSH VERSION ==="
-          ssh -V 2>&1 || true
-          echo "=== SSHD EFFECTIVE CONFIG ==="
-          sshd -T 2>/dev/null | grep -E '^(port|permitrootlogin|passwordauthentication|kbdinteractiveauthentication|maxstartups|logingracetime|maxauthtries|usedns|allowusers|permitemptypasswords) ' | sort
-          echo "=== LISTEN ==="
-          ss -ltnp | grep -E 'sshd|:22 ' || true
-          echo "=== ESTABLISHED :22 ==="
-          ss -tn state established '( sport = :22 )' | wc -l
-          ss -tn state established '( sport = :22 )' | awk 'NR>1 {print $4}' | sed 's/:[^:]*$//' | sort | uniq -c | sort -rn | head -10
-          echo "=== UFW ==="
-          ufw status verbose 2>&1 || true
-          echo "=== FAIL2BAN ==="
-          command -v fail2ban-client >/dev/null 2>&1 && fail2ban-client status 2>&1 || echo "fail2ban not installed"
-          echo "=== AUTH EVENT COUNTS (2h) ==="
-          for pat in "Failed password" "Invalid user" "Timeout before authentication" "Connection closed by authenticating user" "banner exchange" "Maximum authentication attempts" "Connection reset" "kex_exchange_identification" "Did not receive identification" "Connection closed by"; do
-            echo "$pat : $(journalctl -u ssh --since '2 hours ago' --no-pager | grep -c "$pat")"
+          echo "=== START $(date -u) ==="
+          DROPIN=/etc/ssh/sshd_config.d/00-vds-root-login.conf
+          echo "--- before sshd effective ---"
+          sshd -T 2>/dev/null | grep -E '^(port|permitrootlogin|passwordauthentication|kbdinteractiveauthentication|maxstartups|logingracetime|maxauthtries|usedns|allowusers) ' | sort
+
+          echo "--- backup ssh dropin ---"
+          cp -a "$DROPIN" "${DROPIN}.bak.$(date +%s)"
+          cat > "$DROPIN" <<'EOF'
+          # Hardened: root only, key auth, anti-bruteforce (SSH port 22 kept)
+          PermitRootLogin prohibit-password
+          PasswordAuthentication no
+          KbdInteractiveAuthentication no
+          AllowUsers root
+          MaxAuthTries 2
+          LoginGraceTime 20
+          MaxStartups 30:50:100
+          UseDNS no
+          MaxSessions 4
+          EOF
+
+          echo "--- sshd -t ---"
+          if ! sshd -t; then echo "SSHD_CONFIG_TEST_FAILED"; exit 1; fi
+          PORT_LINE=$(sshd -T 2>/dev/null | grep -E '^port ' | tr '\n' ' ')
+          echo "effective ports: $PORT_LINE"
+          if [ "$PORT_LINE" != "port 22 " ]; then echo "UNEXPECTED_PORT_ABORT"; exit 1; fi
+          systemctl reload ssh
+          sleep 1
+          systemctl is-active ssh
+
+          echo "--- ufw: replace allow 22 with limit 22 ---"
+          for i in 1 2 3 4 5; do
+            NUM=$(ufw status numbered | sed -nE 's/^\[\s*([0-9]+)\]\s+22\/tcp\s+ALLOW.*/\1/p' | head -1)
+            [ -z "$NUM" ] && break
+            ufw --force delete "$NUM" >/dev/null
           done
-          echo "=== NON-OURS SSH LOG (2h) ==="
-          journalctl -u ssh --since '2 hours ago' --no-pager | grep -vE 'Accepted publickey|pam_unix\(sshd:session\)|session (opened|closed)|Server listening|Started|Stopping|Stopped|Deactivated|Scheduled restart' | tail -80
-          echo "=== RAW SSH LOG (last 15 min) ==="
-          journalctl -u ssh --since '15 min ago' --no-pager | tail -30
-          echo "=== UFW ALLOW 22 RULES ==="
-          ufw status numbered 2>&1 | grep -E '22|80|27015' || true
-          echo "=== DONE ==="
+          ufw limit 22/tcp
+          ufw status numbered | grep -E '22/tcp|80/tcp|27015/udp' || true
+
+          echo "--- install fail2ban ---"
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get update -qq
+          apt-get install -y -qq fail2ban python3-systemd
+          fail2ban-client --version
+
+          echo "--- choose banaction ---"
+          if [ -f /etc/fail2ban/action.d/ufw.conf ]; then BAN=ufw; elif [ -f /etc/fail2ban/action.d/nftables-multiport.conf ]; then BAN=nftables-multiport; else BAN=iptables-multiport; fi
+          echo "banaction=$BAN"
+
+          cat > /etc/fail2ban/filter.d/sshd-preauth.conf <<'EOF'
+          [Definition]
+          failregex = ^\s*(?:sshd(?:-session)?\[\d+\]:\s*)?Received disconnect from <HOST> port \d+:\d+: .*\[preauth\]\s*$
+                      ^\s*(?:sshd(?:-session)?\[\d+\]:\s*)?Disconnected from authenticating user \S+ <HOST> port \d+ \[preauth\]\s*$
+                      ^\s*(?:sshd(?:-session)?\[\d+\]:\s*)?Timeout before authentication for <HOST> port \d+\s*$
+                      ^\s*(?:sshd(?:-session)?\[\d+\]:\s*)?Connection closed by authenticating user \S+ <HOST> port \d+ \[preauth\]\s*$
+                      ^\s*(?:sshd(?:-session)?\[\d+\]:\s*)?error: kex_exchange_identification: .* from <HOST> port \d+\s*$
+          ignoreregex =
+          EOF
+
+          cat > /etc/fail2ban/jail.d/sshd-ops.local <<EOF
+          [sshd]
+          enabled = true
+          port = 22
+          backend = systemd
+          filter = sshd[mode=aggressive]
+          maxretry = 3
+          findtime = 10m
+          bantime = 6h
+          banaction = $BAN
+
+          [sshd-preauth]
+          enabled = true
+          port = 22
+          backend = systemd
+          filter = sshd-preauth
+          maxretry = 8
+          findtime = 5m
+          bantime = 6h
+          banaction = $BAN
+          EOF
+
+          echo "--- fail2ban regex self-test ---"
+          cat > /tmp/f2b-sample.log <<'EOF'
+          Received disconnect from 101.36.116.204 port 11260:11:  [preauth]
+          Disconnected from authenticating user root 101.36.116.204 port 11260 [preauth]
+          Timeout before authentication for 36.212.31.122 port 51234
+          Connection closed by authenticating user root 1.2.3.4 port 2222 [preauth]
+          error: kex_exchange_identification: read: Connection reset by peer
+          Accepted publickey for root from 135.237.100.154 port 23632 ssh2: ED25519 SHA256:abc
+          EOF
+          fail2ban-regex /tmp/f2b-sample.log /etc/fail2ban/filter.d/sshd-preauth.conf | grep -E 'Lines:|Failregex' || true
+          rm -f /tmp/f2b-sample.log
+
+          if ! fail2ban-client -t >/tmp/f2b_test.txt 2>&1; then
+            echo "FAIL2BAN TEST FAILED (trying fallback without mode=aggressive):"
+            cat /tmp/f2b_test.txt
+            sed -i 's/^filter = sshd\[mode=aggressive\]/filter = sshd/' /etc/fail2ban/jail.d/sshd-ops.local
+            fail2ban-client -t || { echo "FAIL2BAN STILL INVALID"; exit 1; }
+          fi
+          systemctl enable fail2ban >/dev/null 2>&1 || true
+          systemctl restart fail2ban
+          sleep 8
+          systemctl is-active fail2ban
+          fail2ban-client status sshd 2>&1 || true
+          fail2ban-client status sshd-preauth 2>&1 || true
+
+          echo "--- final state ---"
+          sshd -T 2>/dev/null | grep -E '^(port|permitrootlogin|passwordauthentication|maxstartups|logingracetime|maxauthtries|usedns|allowusers) ' | sort
+          ss -ltnp | grep -E 'sshd|:22 ' || true
+          ufw status verbose | head -25
+          echo "--- fail2ban banned so far ---"
+          fail2ban-client status sshd 2>&1 | grep -E 'Currently banned|Banned IP' || true
+          fail2ban-client status sshd-preauth 2>&1 | grep -E 'Currently banned|Banned IP' || true
+          echo "=== SCRIPT_DONE ==="
           REMOTE_EOF
+
+      - name: Verify second SSH connection still works
+        run: |
+          ssh -i ~/.ssh/id_ed25519 -o BatchMode=yes -o ConnectTimeout=15 root@5.230.179.242 'echo SECOND_SSH_OK; date -u; ss -ltnp | grep ":22 "'
